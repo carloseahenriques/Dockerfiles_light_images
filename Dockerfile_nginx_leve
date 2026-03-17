@@ -1,0 +1,55 @@
+ARG TZ="America/Sao_Paulo"
+ARG IMG_VER="1.29.6"
+FROM nginx:${IMG_VER} AS build00
+
+SHELL ["/usr/bin/bash", "-c"]
+
+RUN groupadd -f -g 1010 nonroot; useradd -u 1010 -d /home/nonroot -m -g nonroot nonroot
+
+FROM scratch AS build01
+SHELL ["/usr/bin/bash", "-c"]
+COPY --from=build00 /lib/x86_64-linux-gnu/libc.so.6 /lib/x86_64-linux-gnu/libc.so.6
+COPY --from=build00 /lib/x86_64-linux-gnu/libcap.so.2 /lib/x86_64-linux-gnu/libcap.so.2
+COPY --from=build00 /lib/x86_64-linux-gnu/libcrypt.so.1 /lib/x86_64-linux-gnu/libcrypt.so.1
+COPY --from=build00 /lib/x86_64-linux-gnu/libcrypto.so.3 /lib/x86_64-linux-gnu/libcrypto.so.3
+COPY --from=build00 /lib/x86_64-linux-gnu/libm.so.6 /lib/x86_64-linux-gnu/libm.so.6
+COPY --from=build00 /lib/x86_64-linux-gnu/libpcre2-8.so.0 /lib/x86_64-linux-gnu/libpcre2-8.so.0
+COPY --from=build00 /lib/x86_64-linux-gnu/libselinux.so.1 /lib/x86_64-linux-gnu/libselinux.so.1
+COPY --from=build00 /lib/x86_64-linux-gnu/libssl.so.3 /lib/x86_64-linux-gnu/libssl.so.3
+COPY --from=build00 /lib/x86_64-linux-gnu/libtinfo.so.6 /lib/x86_64-linux-gnu/libtinfo.so.6
+COPY --from=build00 /lib/x86_64-linux-gnu/libz.so.1 /lib/x86_64-linux-gnu/libz.so.1
+COPY --from=build00 /lib/x86_64-linux-gnu/libzstd.so.1 /lib/x86_64-linux-gnu/libzstd.so.1
+COPY --from=build00 /lib64/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2
+COPY --from=build00 /usr/bin/ls /usr/bin/ls
+COPY --from=build00 /usr/bin/bash /usr/bin/bash
+COPY --from=build00 /usr/sbin/nginx /usr/sbin/nginx
+COPY --from=build00 /usr/bin/find /usr/bin/find
+COPY --from=build00 /usr/bin/chown /usr/bin/chown
+COPY --from=build00 /usr/bin/chgrp /usr/bin/chgrp
+COPY --from=build00 /usr/bin/chmod /usr/bin/chmod
+COPY --from=build00 /usr/bin/mkdir /usr/bin/mkdir
+COPY --from=build00 usr/bin/rm /usr/bin/rm
+COPY --from=build00 /etc/nginx /etc/nginx
+COPY --from=build00 /var/cache/nginx /var/cache/nginx
+COPY --from=build00 /var/log/nginx /var/log/nginx
+COPY --from=build00 /usr/lib/nginx /usr/lib/nginx
+COPY --from=build00 /usr/share/nginx /usr/share/nginx
+COPY --from=build00 /docker-entrypoint.sh /docker-entrypoint.sh
+COPY --from=build00 /etc/passwd /etc/passwd
+COPY --from=build00 /etc/shadow /etc/shadow
+COPY --from=build00 /etc/group /etc/group
+COPY --from=build00 /home/nonroot /home/nonroot
+
+RUN mkdir -p /run /docker-entrypoint.d
+RUN chown -R nginx:nginx /etc/nginx /var/cache/nginx /var/log/nginx /usr/lib/nginx /usr/share/nginx /run
+RUN rm -rf /usr/bin/mkdir /usr/bin/chown /usr/bin/chgrp /usr/bin/chmod /usr/bin/rm /usr/bin/find
+
+FROM build01
+ENV PS1="[\u@\h] \w\n\n\\$ "
+ENV TZ="America/Sao_Paulo"
+USER nginx
+WORKDIR /home/nonroot/APP
+#CMD ["/usr/bin/bash"]
+STOPSIGNAL SIGQUIT
+CMD ["/usr/sbin/nginx", "-g", "daemon off;"]
+
